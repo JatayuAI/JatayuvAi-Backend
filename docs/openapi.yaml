@@ -1,0 +1,699 @@
+openapi: 3.0.3
+info:
+  title: JATAYUV Backend API
+  version: 1.0.0
+  description: OpenAPI spec for all Jatayuv backend endpoints including detailed schemas.
+servers:
+  - url: http://localhost:3000
+
+paths:
+  # ----------------------------------------------------
+  # AUTH ROUTES
+  # ----------------------------------------------------
+  /auth/send-otp:
+    post:
+      summary: Send an OTP to phone or email
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendOtpRequest'
+            examples:
+              phone:
+                value: { userIdentifier: '7777777777' }
+              email:
+                value: { userIdentifier: 'user@example.com' }
+      responses:
+        '200':
+          description: OTP queued (dev returns OTP in result)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResult_SendOtp'
+
+  /auth/verify-otp:
+    post:
+      summary: Verify OTP and issue access + refresh tokens
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyOtpRequest'
+            examples:
+              phone:
+                value: { userIdentifier: '7777777777', otp: '123456' }
+      responses:
+        '200':
+          description: OTP verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResult_VerifyOtp'
+
+  /auth/refresh:
+    post:
+      summary: Rotate refresh token and return new access token
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResult_Refresh'
+
+  /auth/logout:
+    post:
+      summary: Revoke a refresh token
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '200':
+          description: Refresh token revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResult_General'
+
+  /auth/google:
+    get:
+      summary: Redirect to Google OAuth consent screen
+      tags: [Auth]
+      responses:
+        '302':
+          description: Redirects to Google
+
+  /auth/google/callback:
+    get:
+      summary: Google OAuth callback
+      tags: [Auth]
+      responses:
+        '200':
+          description: Successfully authenticated via Google
+
+  /auth/Callback:
+    get:
+      summary: Alternate Google OAuth callback (used by Google Console)
+      tags: [Auth]
+      responses:
+        '200':
+          description: Successfully authenticated via Google
+
+  /auth/google/verify:
+    post:
+      summary: Verify Google token and authenticate
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+      responses:
+        '200':
+          description: Verified Google Token
+
+  # ----------------------------------------------------
+  # USER ROUTES
+  # ----------------------------------------------------
+  /user:
+    get:
+      summary: Get current authenticated user
+      tags: [User]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResult_User'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResult_General'
+
+  /user/updateUserDetails:
+    post:
+      summary: Update user details (user_info & user_documents)
+      tags: [User]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user_id:
+                  type: string
+                user_info:
+                  type: object
+                  properties:
+                    gender:
+                      type: string
+                    date_of_birth:
+                      type: string
+                    nationality:
+                      type: string
+                    martial_status:
+                      type: string
+                    anniversary:
+                      type: string
+                    city_of_residency:
+                      type: string
+                    state:
+                      type: string
+                    currency:
+                      type: string
+                    language:
+                      type: string
+                user_documents:
+                  type: object
+                  properties:
+                    passport_number:
+                      type: string
+                    expiry_date:
+                      type: string
+                    aadhar_number:
+                      type: string
+                    pan_card_number:
+                      type: string
+                    issuing_country:
+                      type: string
+      responses:
+        '200':
+          description: Details updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResult_General'
+
+  /user/getUserDetails:
+    get:
+      summary: Get complete user profile by user_id and email
+      tags: [User]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GetUserDetailsRequest'
+            examples:
+              valid:
+                value:
+                  user_id: "367b7c4a-8fec-4ed8-8b61-24c2408a4638"
+                  email: "naveen@gmail.com"
+      responses:
+        '200':
+          description: User details fetched successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResult_GetUserDetails'
+        '400':
+          description: Missing user_id or email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResult_General'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResult_General'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResult_General'
+
+  /user/subscribe:
+    post:
+      summary: Subscribe a user
+      tags: [User]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+      responses:
+        '200':
+          description: Subscribed successfully
+
+  # ----------------------------------------------------
+  # TRIP ROUTES
+  # ----------------------------------------------------
+  /trip/planTripAuto:
+    post:
+      summary: Plan a trip automatically
+      tags: [Trip]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Trip planned successfully
+
+  /trip/saveTrip:
+    post:
+      summary: Save a trip
+      tags: [Trip]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Trip saved successfully
+
+  /trip/upcoming:
+    get:
+      summary: Get upcoming trips
+      tags: [Trip]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Upcoming trips retrieved
+
+  /trip/getAllTrips:
+    get:
+      summary: Get all trips for user
+      tags: [Trip]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Trips retrieved
+
+  /trip/{tripId}:
+    get:
+      summary: Get specific trip
+      tags: [Trip]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: tripId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Trip details retrieved
+    delete:
+      summary: Delete trip
+      tags: [Trip]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: tripId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Trip deleted
+
+  # ----------------------------------------------------
+  # PHOTO ROUTES
+  # ----------------------------------------------------
+  /photo/placePhoto:
+    post:
+      summary: Place photo
+      tags: [Photo]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Photo placed successfully
+
+  # ----------------------------------------------------
+  # COTRAVELLER ROUTES
+  # ----------------------------------------------------
+  /cotraveller/createCotravellerDetails:
+    post:
+      summary: Create cotraveller details
+      tags: [Cotraveller]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Cotraveller details created
+
+  /cotraveller/updateCotravellerDetails:
+    post:
+      summary: Update cotraveller details
+      tags: [Cotraveller]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Cotraveller details updated
+
+  /cotraveller/deleteCotravellerDetails:
+    delete:
+      summary: Delete cotraveller details
+      tags: [Cotraveller]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Cotraveller details deleted
+
+  /cotraveller/getAllCotravellerDetails:
+    get:
+      summary: Get all cotraveller details
+      tags: [Cotraveller]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Cotraveller details retrieved
+
+  # ----------------------------------------------------
+  # CONTACT US ROUTES
+  # ----------------------------------------------------
+  /contactus/SendMessage:
+    post:
+      summary: Send a contact us message
+      tags: [Contact Us]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Message sent successfully
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ServiceResult_General:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        result:
+          nullable: true
+          type: object
+
+    SendOtpRequest:
+      type: object
+      required:
+        - userIdentifier
+      properties:
+        userIdentifier:
+          type: string
+          description: Phone number or email (if contains '@')
+
+    ServiceResult_SendOtp:
+      allOf:
+        - $ref: '#/components/schemas/ServiceResult_General'
+        - type: object
+          properties:
+            result:
+              type: object
+              properties:
+                userId:
+                  nullable: true
+                  type: string
+                otp:
+                  nullable: true
+                  type: string
+                  description: OTP is returned in development mode only
+
+    VerifyOtpRequest:
+      type: object
+      required:
+        - userIdentifier
+        - otp
+      properties:
+        userIdentifier:
+          type: string
+        otp:
+          type: string
+
+    ServiceResult_VerifyOtp:
+      allOf:
+        - $ref: '#/components/schemas/ServiceResult_General'
+        - type: object
+          properties:
+            result:
+              type: object
+              properties:
+                token:
+                  type: string
+                refreshToken:
+                  type: string
+                user:
+                  $ref: '#/components/schemas/User'
+
+    RefreshRequest:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+
+    ServiceResult_Refresh:
+      allOf:
+        - $ref: '#/components/schemas/ServiceResult_General'
+        - type: object
+          properties:
+            result:
+              type: object
+              properties:
+                token:
+                  type: string
+                refreshToken:
+                  type: string
+
+    LogoutRequest:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        phone:
+          type: string
+        email:
+          nullable: true
+          type: string
+        is_phone_verified:
+          type: boolean
+        is_email_verified:
+          type: boolean
+        createdAt:
+          type: integer
+
+    ServiceResult_User:
+      allOf:
+        - $ref: '#/components/schemas/ServiceResult_General'
+        - type: object
+          properties:
+            result:
+              type: object
+              properties:
+                user:
+                  $ref: '#/components/schemas/User'
+
+    GetUserDetailsRequest:
+      type: object
+      required:
+        - user_id
+        - email
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          description: The unique identifier of the user
+        email:
+          type: string
+          format: email
+          description: Registered email of the user
+
+    UserGeneralInfo:
+      type: object
+      properties:
+        first_name:
+          type: string
+          nullable: true
+        last_name:
+          type: string
+          nullable: true
+        gender:
+          type: string
+          nullable: true
+        "Date of Birth":
+          type: string
+          format: date
+          nullable: true
+        Nationality:
+          type: string
+          nullable: true
+        "Marital Status":
+          type: string
+          nullable: true
+        Anniversary:
+          type: string
+          format: date
+          nullable: true
+        "City of residency":
+          type: string
+          nullable: true
+        State:
+          type: string
+          nullable: true
+
+    UserContactDetails:
+      type: object
+      properties:
+        "mobile number":
+          type: string
+          nullable: true
+        "Email Id":
+          type: string
+          format: email
+          nullable: true
+
+    UserDocumentDetails:
+      type: object
+      properties:
+        "passport number":
+          type: string
+          nullable: true
+        "expiry date":
+          type: string
+          format: date
+          nullable: true
+        "aadhar number":
+          type: string
+          nullable: true
+        "pan card number":
+          type: string
+          nullable: true
+        "issuing country":
+          type: string
+          nullable: true
+
+    UserCurrency:
+      type: object
+      properties:
+        currency:
+          type: string
+          nullable: true
+
+    UserLanguage:
+      type: object
+      properties:
+        language:
+          type: string
+          nullable: true
+
+    GetUserDetailsResponse:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        "general info":
+          $ref: '#/components/schemas/UserGeneralInfo'
+        "contact details":
+          $ref: '#/components/schemas/UserContactDetails'
+        "document details":
+          $ref: '#/components/schemas/UserDocumentDetails'
+        Currency:
+          $ref: '#/components/schemas/UserCurrency'
+        Language:
+          $ref: '#/components/schemas/UserLanguage'
+
+    ServiceResult_GetUserDetails:
+      allOf:
+        - $ref: '#/components/schemas/ServiceResult_General'
+        - type: object
+          properties:
+            result:
+              $ref: '#/components/schemas/GetUserDetailsResponse'
